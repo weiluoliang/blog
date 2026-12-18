@@ -304,3 +304,11 @@ CREATE DATABASE dbname DBCOMPATIBILITY = 'B';
 CREATE USER username WITH PASSWORD 'password';
 GRANT ALL PRIVILEGES TO username;
 ```
+
+## Navicat看不了openGuass7的表（兼容性问题）
+
+```sql
+ALTER
+ROLE olink  IN DATABASE olink  SET dolphin.sql_mode =
+  'sql_mode_strict,sql_mode_full_group,no_zero_date,block_return_multi_results,error_for_division_by_zero,escape_quotes,disable_escape_bytea,ansi_quotes,pipes_as_concat'; 
+```
