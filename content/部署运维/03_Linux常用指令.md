@@ -260,12 +260,60 @@ nload  enp5s0
 glances 
 ```
 
-### 麒麟网卡配置
+### Linux 使用 nmcli 修改默认网关和 DNS（NetworkManager）
 
+1. 查看当前状态
+
+```shell
+nmcli con show                      # 连接列表，确认连接名和绑定的网卡
+ip a show eno1                      # 网卡 IP
+ip route show default               # 当前默认路由
+nmcli -f ipv4.method,ipv4.addresses,ipv4.gateway,ipv4.dns con show Lan1
+```
+
+关键点：ipv4.method 必须是 manual。如果是 auto（DHCP），网关由 DHCP 下发，手动设置会被忽略，需要先改成静态：
+
+```shell
+nmcli con mod Lan1 ipv4.method manual ipv4.addresses 10.224.11.22/24 ipv4.gateway 10.224.11.21 ipv4.dns "223.5.5.5 114.114.114.114"
+```
+
+2. 修改前先临时测试（可选，SSH 操作推荐）
+
+先确认新网关可用，不动配置，重启或 reapply 后自动恢复：
+
+```shell
+ip route replace default via 10.224.11.21 dev eno1 metric 100
+ping -c 3 223.5.5.5
+```
+
+不通就切回去：
+
+```shell
+ip route replace default via 10.224.11.1 dev eno1 metric 100
+```
+
+新网关必须是能转发并做 NAT 的路由器，否则改完会断网，SSH 跨网段连接也会掉线。
+
+3. 永久修改网关
+
+```shell
+nmcli con mod Lan1 ipv4.gateway 10.224.11.21
+nmcli device reapply eno1
+```
+
+reapply 比 con down/up 温和，SSH 操作时不易断连。
+
+4. 配置 DNS
+
+如果 ipv4.dns 为空，/etc/resolv.conf 里就没有 nameserver，会出现 IP 能 ping 通但域名解析失败（Name or service not known）。
+
+```shell
+nmcli con mod Lan1 ipv4.dns "223.5.5.5 114.114.114.114"
+nmcli device reapply eno1
+```
+
+快速配置可按下面 一次性配置IP + dns+ 网关
 ```bash
-# 查看配置
-nmcli con show
-
 # 配置静态IP DNS
 nmcli con mod eno2 \
   ipv4.method manual \
